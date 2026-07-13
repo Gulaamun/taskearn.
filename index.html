@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Earn Dashboard</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --success: #10b981;
+      --background: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--background);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 12px;
+    }
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+      margin-bottom: 16px;
+      border: 1px solid #f1f5f9;
+    }
+    .hidden { display: none !important; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      width: 100%;
+      margin-bottom: 8px;
+      transition: opacity 0.2s;
+    }
+    .btn-success { background: var(--success); }
+    .btn-ghost { background: transparent; color: #64748b; border: 1px solid #e2e8f0; }
+    .btn:active { opacity: 0.8; }
+    .btn:disabled { background: #cbd5e1; color: #94a3b8; cursor: not-allowed; }
+    .profile-pic { border-radius: 50%; object-fit: cover; }
+    .muted { color: #64748b; font-size: 13px; }
+    .center { text-align: center; }
+    .admin-row {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      background: #f8fafc;
+      margin-top: 10px;
+    }
+    .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .admin-details { font-size: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .admin-history-preview {
+      max-height: 80px; overflow-y: auto; font-size: 11px; background: #fff; padding: 6px; border-radius: 6px; border: 1px solid #e2e8f0; margin-top: 5px;
+    }
+    .proof-modal {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    /* Mobile-specific adjustments */
+    @media (max-width: 480px) {
+      body { padding: 8px; }
+      .card { padding: 15px; border-radius: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN PAGE -->
+  <div id="loginPage" class="page card">
+    <h2 class="center">Log In</h2>
+    <div style="margin: 15px 0;">
+      <input type="text" id="loginUser" placeholder="Username">
+      <input type="password" id="loginPass" placeholder="Password">
+      
+      <!-- Show/Hide Toggle on Login -->
+      <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:#475569; margin-bottom:15px; cursor:pointer;">
+        <input type="checkbox" id="showLoginPasswordChk" onchange="togglePasswordVisibility(this, ['loginPass'])"> Show Password
+      </label>
+
+      <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:#475569;">
+        <input type="checkbox" id="rememberChk" checked> Remember Me
+      </label>
+    </div>
+    <div id="loginMsg" class="hidden center" style="margin-bottom:10px; font-size:13px;"></div>
+    <button class="btn" onclick="handleLogin()">Sign In</button>
+    <button class="btn btn-ghost" onclick="showPage('signup')">Create Account</button>
+  </div>
+
+  <!-- SIGNUP PAGE -->
+  <div id="signupPage" class="page card hidden">
+    <h2 class="center">Register</h2>
+    <div style="margin: 15px 0;">
+      <input type="text" id="regUsername" placeholder="Username">
+      <input type="email" id="regEmail" placeholder="Email Address">
+      <input type="tel" id="regPhone" placeholder="Phone Number">
+      <input type="password" id="regPassword" placeholder="Password">
+      <input type="password" id="regConfirm" placeholder="Confirm Password">
+      
+      <!-- Show/Hide Toggle on Signup -->
+      <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:#475569; margin-bottom:15px; cursor:pointer;">
+        <input type="checkbox" id="showRegPasswordChk" onchange="togglePasswordVisibility(this, ['regPassword', 'regConfirm'])"> Show Passwords
+      </label>
+
+      <label style="display:block; font-size:12px; margin-bottom:4px; color:#475569;">Profile Picture:</label>
+      <input type="file" id="regPic" accept="image/*" style="padding:6px; border:1px dashed #cbd5e1; border-radius:8px;">
+    </div>
+    <div id="regMsg" class="hidden center" style="margin-bottom:10px; font-size:13px;"></div>
+    <button class="btn" onclick="handleSignup()">Register Account</button>
+    <button class="btn btn-ghost" onclick="showPage('login')">Back to Login</button>
+  </div>
+
+  <!-- MAIN DASHBOARD -->
+  <div id="mainPage" class="page hidden">
+    <div class="card" style="display:flex; align-items:center; justify-content:space-between; padding:12px;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <img id="sidePic" src="" class="profile-pic" style="width:40px; height:40px;" alt="Profile">
+        <div>
+          <div id="sideName" style="font-weight:700; font-size:14px;">Guest</div>
+          <div id="statusMsg" class="muted" style="font-size:11px;">Not logged in</div>
+        </div>
+      </div>
+      <div>
+        <div class="muted" style="font-size:10px; text-align:right;">Balance:</div>
+        <div id="sideBal" style="font-weight:800; color:var(--success); font-size:15px;">₦0</div>
+      </div>
+    </div>
+
+    <!-- Balance display card -->
+    <div class="card center">
+      <h3 class="muted">Your Total Balance</h3>
+      <h1 id="balText" style="font-size: 38px; margin: 10px 0; color: var(--text);">₦0</h1>
+      
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+        <button class="btn btn-success" onclick="showPage('tasks')" style="margin-bottom:0;">💼 Tasks</button>
+        <button class="btn" onclick="openWithdrawModal()" style="background:#ef4444; margin-bottom:0;">📥 Withdraw</button>
+      </div>
+      <button class="btn btn-ghost" onclick="doDeposit()" style="margin-top:10px; margin-bottom:0;">💳 Instant Demo Deposit (₦10k)</button>
+    </div>
+
+    <!-- NEW 24-HOUR DAILY REWARD CARD (₦100) -->
+    <div class="card center">
+      <h3 style="font-size:16px; margin-bottom:6px;">🎁 Daily ₦100 Reward</h3>
+      <p id="dailyCountdownText" class="muted" style="margin-bottom:12px;">Claim your free daily balance update.</p>
+      <button id="dailyClaimBtn" class="btn btn-success" style="margin-bottom:0;" onclick="claimDailyReward()">Claim ₦100 Now</button>
+    </div>
+
+    <!-- Quick Navigation Actions -->
+    <div class="card" style="display:flex; flex-direction:column; gap:8px;">
+      <button class="btn btn-ghost" onclick="showPage('profile')">👤 My Profile</button>
+      <button class="btn btn-ghost" onclick="requestAdminAccess()">⚙️ Admin Dashboard</button>
+      <button class="btn" style="background:#dc2626;" onclick="performLogout()">🚪 Sign Out</button>
+    </div>
+
+    <!-- History Panel -->
+    <div class="card">
+      <h3 style="margin-bottom:12px;">📈 Transaction History</h3>
+      <div id="historyBox" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- WITHDRAWAL MODAL -->
+  <div id="withdrawModal" class="proof-modal hidden">
+    <div class="card" style="width: 100%; max-width: 400px; margin: 0; box-shadow: 0 10px 25px rgba(0,0,0,0.15);">
+      <h3 style="margin-bottom: 12px; text-align:center;">Request Cashout</h3>
+      <p class="muted center" style="margin-bottom:15px;">Limit: Min ₦10,000 | Max ₦1,000,000</p>
+      
+      <div style="margin-bottom: 15px;">
+        <label style="display:block; font-size:12px; margin-bottom:4px; font-weight:700; color:#475569;">Withdrawal Amount (₦):</label>
+        <input type="number" id="withdrawAmount" placeholder="e.g. 15000" min="10000" max="1000000">
+
+        <label style="display:block; font-size:12px; margin-bottom:4px; font-weight:700; color:#475569;">Select Bank:</label>
+        <select id="withdrawBank">
+          <option value="">-- Choose Bank --</option>
+          <option value="Access Bank">Access Bank</option>
+          <option value="GTBank">Guaranty Trust Bank (GTB)</option>
+          <option value="OPay">OPay</option>
+          <option value="Palmpay">Palmpay</option>
+          <option value="Moniepoint">Moniepoint Microfinance</option>
+          <option value="UBA">United Bank for Africa (UBA)</option>
+          <option value="Zenith Bank">Zenith Bank</option>
+        </select>
+        
+        <label style="display:block; font-size:12px; margin-bottom:4px; font-weight:700; color:#475569;">Account Number:</label>
+        <input type="tel" id="withdrawAccountNum" placeholder="10-digit Account Number" maxlength="10">
+
+        <label style="display:block; font-size:12px; margin-bottom:4px; font-weight:700; color:#475569;">Account Name:</label>
+        <input type="text" id="withdrawAccountName" placeholder="Full Account Name">
+      </div>
+
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-success" style="margin: 0; flex:1;" onclick="submitWithdrawalRequest()">Submit</button>
+        <button class="btn btn-ghost" style="margin: 0; flex:1;" onclick="closeWithdrawModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE VIEW -->
+  <div id="profilePage" class="page card hidden">
+    <div class="center" style="margin-bottom: 20px;">
+      <img id="profileDisplayPic" src="" class="profile-pic" style="width:100px; height:100px; margin-bottom:10px;" alt="Pic">
+      <h2 id="profileName">Username</h2>
+      <p id="profileEmail" class="muted">email@domain.com</p>
+    </div>
+    <div style="font-size:14px; margin-bottom:20px;">
+      <div style="padding:10px 0; border-bottom:1px solid #f1f5f9;"><strong>Phone:</strong> <span id="profilePhone"></span></div>
+      <div style="padding:10px 0; border-bottom:1px solid #f1f5f9;"><strong>Verified Status:</strong> <span style="color:var(--success); font-weight:700;">Active Account</span></div>
+    </div>
+    <div id="profileMsg"></div>
+    <button class="btn" onclick="showPage('main')">Close Profile</button>
+  </div>
+
+  <!-- TASK SYSTEM MODAL FOR UPLOADING PROOF -->
+  <div id="proofModal" class="proof-modal hidden">
+    <div class="card" style="width: 100%; max-width: 400px; margin: 0; box-shadow: 0 10px 25px rgba(0,0,0,0.15);">
+      <h3 id="modalTaskTitle" style="margin-bottom: 12px;">Submit Verification Proof</h3>
+      
+      <div style="margin-bottom: 15px;">
+        <label style="display:block; font-size:12px; margin-bottom:6px; font-weight:700; color:#475569;">Your Social Username/Handle:</label>
+        <input type="text" id="proofHandle" placeholder="e.g. @yourusername">
+        
+        <label style="display:block; font-size:12px; margin-bottom:6px; font-weight:700; color:#475569;">Upload Screenshot Proof:</label>
+        <input type="file" id="proofScreenshot" accept="image/*" style="padding:6px; border:1px dashed #cbd5e1; border-radius:8px;">
+      </div>
+
+      <div style="display:flex; gap:10px;">
+        <button class="btn" style="margin: 0; flex:1;" onclick="submitTaskProof()">Submit Proof</button>
+        <button class="btn btn-ghost" style="margin: 0; flex:1;" onclick="closeProofModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STANDALONE STATIC TASK VIEW -->
+  <div id="tasksPage" class="page card hidden" style="max-width: 480px; margin: 0 auto;">
+    <h2 style="margin: 0 0 4px 0;">Available Tasks</h2>
+    <p class="muted" style="margin: 0 0 16px 0;">Complete tasks, take a screenshot, and upload it to get paid.</p>
+    
+    <div id="staticTasksContainer" style="display: flex; flex-direction: column; gap: 12px;">
+      <!-- Task 1: TikTok -->
+      <div class="task-item" style="border:1px solid #e2e8f0; padding:14px; border-radius:10px; background:#fff;">
+        <p style="margin:0 0 4px 0; font-weight:700;">Follow @sautulquran01 on TikTok</p>
+        <p style="margin:0 0 12px 0; color:var(--success); font-weight:700;">Reward: ₦300</p>
+        <button class="btn btn-success" onclick="launchTask('https://www.tiktok.com/@sautulquran01', 'Follow @sautulquran01 on TikTok', 300, '@sautulquran01')">
+          Open Link & Submit Proof
+        </button>
+      </div>
+
+      <!-- Task 2: Instagram -->
+      <div class="task-item" style="border:1px solid #e2e8f0; padding:14px; border-radius:10px; background:#fff;">
+        <p style="margin:0 0 4px 0; font-weight:700;">Follow on Instagram</p>
+        <p style="margin:0 0 12px 0; color:var(--success); font-weight:700;">Reward: ₦250</p>
+        <button class="btn btn-success" onclick="launchTask('https://instagram.com', 'Follow on Instagram', 250, '')">
+          Open Link & Submit Proof
+        </button>
+      </div>
+
+      <!-- Task 3: YouTube -->
+      <div class="task-item" style="border:1px solid #e2e8f0; padding:14px; border-radius:10px; background:#fff;">
+        <p style="margin:0 0 4px 0; font-weight:700;">Subscribe on YouTube</p>
+        <p style="margin:0 0 12px 0; color:var(--success); font-weight:700;">Reward: ₦350</p>
+        <button class="btn btn-success" onclick="launchTask('https://youtube.com', 'Subscribe on YouTube', 350, '')">
+          Open Link & Submit Proof
+        </button>
+      </div>
+    </div>
+
+    <div style="margin-top: 20px;">
+      <button class="btn btn-ghost" onclick="showPage('main')">Back to Dashboard</button>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div id="adminPage" class="page card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+      <h2>⚙️ Admin Control Terminal</h2>
+      <button class="btn btn-ghost" style="width:auto; margin:0;" onclick="showPage('main')">Exit</button>
+    </div>
+    
+    <!-- Cashout Approvals Queue -->
+    <div id="adminWithdrawalQueue"></div>
+
+    <!-- Dynamic Task Verification Queue -->
+    <div id="adminVerificationQueue"></div>
+    
+    <div style="margin: 25px 0 15px 0; border-top: 1px solid #e2e8f0;"></div>
+
+    <!-- Active accounts list -->
+    <div id="adminUserList"></div>
+  </div>
+
+  <!-- IMAGES CACHE PLACEHOLDERS -->
+  <img id="miniPic" class="hidden" alt="">
+
+  <script src="app.js"></script>
+</body>
+</html>
